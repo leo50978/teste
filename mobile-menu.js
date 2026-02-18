@@ -118,6 +118,7 @@ class MobileMenu {
   setupEvents() {
     const hamburger = document.getElementById('mobileHamburgerBtn');
     const closeBtn = document.getElementById('closeMobileMenuBtn');
+    const footerCloseBtn = document.getElementById('mobileMenuFooterCloseBtn');
     
     if (hamburger) {
       hamburger.addEventListener('click', () => this.open());
@@ -125,6 +126,9 @@ class MobileMenu {
     
     if (closeBtn) {
       closeBtn.addEventListener('click', () => this.close());
+    }
+    if (footerCloseBtn) {
+      footerCloseBtn.addEventListener('click', () => this.close());
     }
     
     // Niveaux de navigation
