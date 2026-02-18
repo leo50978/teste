@@ -1,0 +1,1295 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Admin - Université SmartCut</title>
+    
+    <!-- TailwindCSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Font Awesome CDN -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    
+    <style>
+        .sidebar {
+            transition: all 0.3s ease;
+        }
+        
+        .content-area {
+            transition: all 0.3s ease;
+        }
+        
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+                position: fixed;
+                z-index: 50;
+            }
+            
+            .sidebar.active {
+                transform: translateX(0);
+            }
+            
+            .overlay {
+                display: none;
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background: rgba(0,0,0,0.5);
+                z-index: 40;
+            }
+            
+            .overlay.active {
+                display: block;
+            }
+        }
+        
+        .loading-spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(59, 130, 246, .3);
+            border-radius: 50%;
+            border-top-color: #3b82f6;
+            animation: spin 1s ease-in-out infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .card-hover:hover {
+            transform: translateY(-2px);
+            transition: transform 0.2s ease;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Overlay mobile -->
+    <div class="overlay" id="mobileOverlay"></div>
+    
+    <!-- Dashboard Main -->
+    <div id="dashboard" class="min-h-screen">
+        <!-- Sidebar -->
+        <div class="sidebar bg-gray-900 text-white w-64 fixed h-full overflow-y-auto">
+            <div class="p-6 border-b border-gray-800">
+                <h2 class="text-xl font-bold">Université SmartCut</h2>
+                <p class="text-gray-400 text-sm mt-1">Administration</p>
+            </div>
+            
+            <div class="p-4">
+                <div class="mb-6">
+                    <p class="text-gray-400 text-xs uppercase tracking-wider mb-3">Contenu principal</p>
+                    <nav class="space-y-2">
+                        <a href="#" data-section="hero" class="sidebar-link block py-2 px-4 rounded-lg hover:bg-gray-800 transition">
+                            <i class="fas fa-home mr-3"></i>À propos - Hero
+                        </a>
+                        <a href="#" data-section="qui-sommes-nous" class="sidebar-link block py-2 px-4 rounded-lg hover:bg-gray-800 transition">
+                            <i class="fas fa-university mr-3"></i>Qui sommes-nous
+                        </a>
+                        <a href="#" data-section="mission" class="sidebar-link block py-2 px-4 rounded-lg hover:bg-gray-800 transition">
+                            <i class="fas fa-bullseye mr-3"></i>Notre mission
+                        </a>
+                        <a href="#" data-section="vision" class="sidebar-link block py-2 px-4 rounded-lg hover:bg-gray-800 transition">
+                            <i class="fas fa-eye mr-3"></i>Vision & Valeurs
+                        </a>
+                        <a href="#" data-section="avenir" class="sidebar-link block py-2 px-4 rounded-lg hover:bg-gray-800 transition">
+                            <i class="fas fa-rocket mr-3"></i>Université avenir
+                        </a>
+                        <a href="#" data-section="partenariats" class="sidebar-link block py-2 px-4 rounded-lg hover:bg-gray-800 transition">
+                            <i class="fas fa-handshake mr-3"></i>Partenariats
+                        </a>
+                        <a href="#" data-section="vie" class="sidebar-link block py-2 px-4 rounded-lg hover:bg-gray-800 transition">
+                            <i class="fas fa-users mr-3"></i>Vie universitaire
+                        </a>
+                        <a href="#" data-section="direction" class="sidebar-link block py-2 px-4 rounded-lg hover:bg-gray-800 transition">
+                            <i class="fas fa-user-tie mr-3"></i>Direction
+                        </a>
+                    </nav>
+                </div>
+                
+                <div class="mb-6">
+                    <p class="text-gray-400 text-xs uppercase tracking-wider mb-3">Gestion</p>
+                    <nav class="space-y-2">
+                        <a href="#" data-section="stats" class="sidebar-link block py-2 px-4 rounded-lg hover:bg-gray-800 transition">
+                            <i class="fas fa-chart-bar mr-3"></i>Chiffres clés
+                        </a>
+                        <a href="#" data-section="valeurs" class="sidebar-link block py-2 px-4 rounded-lg hover:bg-gray-800 transition">
+                            <i class="fas fa-star mr-3"></i>Valeurs (cartes)
+                        </a>
+                        <a href="#" data-section="vie-cartes" class="sidebar-link block py-2 px-4 rounded-lg hover:bg-gray-800 transition">
+                            <i class="fas fa-id-card mr-3"></i>Vie étudiante (cartes)
+                        </a>
+                    </nav>
+                </div>
+                
+                <div class="mt-10 pt-6 border-t border-gray-800">
+                    <div class="text-xs text-gray-400 p-2">
+                        <i class="fas fa-info-circle mr-1"></i>
+                        Dashboard libre d'accès
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Main Content -->
+        <div class="content-area ml-0 md:ml-64">
+            <!-- Top Bar -->
+            <header class="bg-white border-b border-gray-200 sticky top-0 z-10">
+                <div class="flex items-center justify-between px-6 py-4">
+                    <div class="flex items-center">
+                        <button id="menuToggle" class="md:hidden text-gray-600 mr-4">
+                            <i class="fas fa-bars text-xl"></i>
+                        </button>
+                        <h1 id="sectionTitle" class="text-2xl font-bold text-gray-800">Dashboard</h1>
+                    </div>
+                    
+                    <div class="flex items-center space-x-4">
+                        <div class="text-right hidden md:block">
+                            <p class="font-medium text-gray-700">Mode édition</p>
+                            <p class="text-sm text-gray-500">Accès libre</p>
+                        </div>
+                        <div class="relative">
+                            <div class="h-10 w-10 rounded-full bg-blue-100 flex items-center justify-center">
+                                <i class="fas fa-edit text-blue-600"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </header>
+            
+            <!-- Content -->
+            <main class="p-6">
+                <!-- Hero Section Editor -->
+                <div id="heroSection" class="section-content hidden">
+                    <div class="bg-white rounded-xl shadow-sm p-6 mb-6">
+                        <h2 class="text-xl font-bold text-gray-800 mb-6">Section Hero "À propos"</h2>
+                        
+                        <div class="space-y-6">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Titre principal</label>
+                                <input type="text" id="heroTitle" 
+                                       class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition">
+                                <p class="text-xs text-gray-500 mt-1">Titre principal de la section hero</p>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Sous-titre institutionnel</label>
+                                <textarea id="heroSubtitle" rows="3"
+                                          class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"></textarea>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Nom de l'image hero</label>
+                                <div class="flex items-center space-x-4">
+                                    <input type="text" id="heroImage" placeholder="campus-hero.jpg"
+                                           class="flex-1 px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition">
+                                    <div class="text-sm text-gray-500">
+                                        <i class="fas fa-info-circle mr-1"></i>Image dans /images/
+                                    </div>
+                                </div>
+                                <p class="text-xs text-gray-500 mt-1">Nom du fichier image (ex: campus-hero.jpg)</p>
+                            </div>
+                            
+                            <div class="pt-4 border-t border-gray-200">
+                                <button onclick="saveSection('hero')"
+                                        class="bg-blue-600 text-white px-6 py-3 rounded-lg font-medium hover:bg-blue-700 transition flex items-center">
+                                    <span>Sauvegarder</span>
+                                    <div id="heroSpinner" class="loading-spinner ml-2 hidden"></div>
+                                </button>
+                                <p id="heroMessage" class="text-sm mt-2"></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Qui sommes-nous Editor -->
+                <div id="qui-sommes-nousSection" class="section-content hidden">
+                    <div class="bg-white rounded-xl shadow-sm p-6 mb-6">
+                        <h2 class="text-xl font-bold text-gray-800 mb-6">Section "Qui sommes-nous"</h2>
+                        
+                        <div class="space-y-6">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Titre de la section</label>
+                                <input type="text" id="qsnTitle"
+                                       class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition">
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Paragraphe 1</label>
+                                <textarea id="qsnParagraph1" rows="3"
+                                          class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"></textarea>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Paragraphe 2</label>
+                                <textarea id="qsnParagraph2" rows="3"
+                                          class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"></textarea>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Paragraphe 3</label>
+                                <textarea id="qsnParagraph3" rows="3"
+                                          class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"></textarea>
+                            </div>
+                            
+                            <div class="pt-4 border-t border-gray-200">
+                                <button onclick="saveSection('qsn')"
+                                        class="bg-blue-600 text-white px-6 py-3 rounded-lg font-medium hover:bg-blue-700 transition flex items-center">
+                                    <span>Sauvegarder</span>
+                                    <div id="qsnSpinner" class="loading-spinner ml-2 hidden"></div>
+                                </button>
+                                <p id="qsnMessage" class="text-sm mt-2"></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Mission Editor -->
+                <div id="missionSection" class="section-content hidden">
+                    <div class="bg-white rounded-xl shadow-sm p-6 mb-6">
+                        <h2 class="text-xl font-bold text-gray-800 mb-6">Section "Notre mission"</h2>
+                        
+                        <div class="space-y-6">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Titre de la section</label>
+                                <input type="text" id="missionTitle"
+                                       class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition">
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Paragraphe 1</label>
+                                <textarea id="missionParagraph1" rows="3"
+                                          class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"></textarea>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Paragraphe 2</label>
+                                <textarea id="missionParagraph2" rows="3"
+                                          class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"></textarea>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Paragraphe 3</label>
+                                <textarea id="missionParagraph3" rows="3"
+                                          class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"></textarea>
+                            </div>
+                            
+                            <div class="pt-4 border-t border-gray-200">
+                                <button onclick="saveSection('mission')"
+                                        class="bg-blue-600 text-white px-6 py-3 rounded-lg font-medium hover:bg-blue-700 transition flex items-center">
+                                    <span>Sauvegarder</span>
+                                    <div id="missionSpinner" class="loading-spinner ml-2 hidden"></div>
+                                </button>
+                                <p id="missionMessage" class="text-sm mt-2"></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Vision & Valeurs Editor -->
+                <div id="visionSection" class="section-content hidden">
+                    <div class="bg-white rounded-xl shadow-sm p-6 mb-6">
+                        <div class="flex justify-between items-center mb-6">
+                            <h2 class="text-xl font-bold text-gray-800">Section "Vision & Valeurs"</h2>
+                            <button onclick="addValueCard()"
+                                    class="bg-green-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-green-700 transition">
+                                <i class="fas fa-plus mr-2"></i>Ajouter une valeur
+                            </button>
+                        </div>
+                        
+                        <div class="mb-8">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Titre de la section</label>
+                            <input type="text" id="visionTitle"
+                                   class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition">
+                        </div>
+                        
+                        <div id="valeursContainer" class="space-y-6">
+                            <!-- Les cartes seront générées dynamiquement ici -->
+                        </div>
+                        
+                        <div class="pt-6 border-t border-gray-200 mt-6">
+                            <button onclick="saveVisionSection()"
+                                    class="bg-blue-600 text-white px-6 py-3 rounded-lg font-medium hover:bg-blue-700 transition flex items-center">
+                                <span>Sauvegarder toutes les valeurs</span>
+                                <div id="visionSpinner" class="loading-spinner ml-2 hidden"></div>
+                            </button>
+                            <p id="visionMessage" class="text-sm mt-2"></p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Université avenir Editor -->
+                <div id="avenirSection" class="section-content hidden">
+                    <div class="bg-white rounded-xl shadow-sm p-6 mb-6">
+                        <h2 class="text-xl font-bold text-gray-800 mb-6">Section "Université tournée vers l'avenir"</h2>
+                        
+                        <div class="space-y-6">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Titre de la section</label>
+                                <input type="text" id="avenirTitle"
+                                       class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition">
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Paragraphe 1</label>
+                                <textarea id="avenirParagraph1" rows="3"
+                                          class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"></textarea>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Paragraphe 2</label>
+                                <textarea id="avenirParagraph2" rows="3"
+                                          class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"></textarea>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Paragraphe 3</label>
+                                <textarea id="avenirParagraph3" rows="3"
+                                          class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"></textarea>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Paragraphe 4</label>
+                                <textarea id="avenirParagraph4" rows="3"
+                                          class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"></textarea>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Nom de l'image</label>
+                                <input type="text" id="avenirImage" placeholder="innovation-numerique.jpg"
+                                       class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition">
+                                <p class="text-xs text-gray-500 mt-1">Nom du fichier image (ex: innovation-numerique.jpg)</p>
+                            </div>
+                            
+                            <div class="pt-4 border-t border-gray-200">
+                                <button onclick="saveSection('avenir')"
+                                        class="bg-blue-600 text-white px-6 py-3 rounded-lg font-medium hover:bg-blue-700 transition flex items-center">
+                                    <span>Sauvegarder</span>
+                                    <div id="avenirSpinner" class="loading-spinner ml-2 hidden"></div>
+                                </button>
+                                <p id="avenirMessage" class="text-sm mt-2"></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Partenariats Editor -->
+                <div id="partenariatsSection" class="section-content hidden">
+                    <div class="bg-white rounded-xl shadow-sm p-6 mb-6">
+                        <h2 class="text-xl font-bold text-gray-800 mb-6">Section "Partenariats & Coopération"</h2>
+                        
+                        <div class="space-y-6">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Titre de la section</label>
+                                <input type="text" id="partenariatsTitle"
+                                       class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition">
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Description principale</label>
+                                <textarea id="partenariatsDescription" rows="3"
+                                          class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"></textarea>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Paragraphe final 1</label>
+                                <textarea id="partenariatsParagraph1" rows="3"
+                                          class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"></textarea>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Paragraphe final 2</label>
+                                <textarea id="partenariatsParagraph2" rows="3"
+                                          class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"></textarea>
+                            </div>
+                            
+                            <div class="pt-4 border-t border-gray-200">
+                                <button onclick="saveSection('partenariats')"
+                                        class="bg-blue-600 text-white px-6 py-3 rounded-lg font-medium hover:bg-blue-700 transition flex items-center">
+                                    <span>Sauvegarder</span>
+                                    <div id="partenariatsSpinner" class="loading-spinner ml-2 hidden"></div>
+                                </button>
+                                <p id="partenariatsMessage" class="text-sm mt-2"></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Vie universitaire Editor -->
+                <div id="vieSection" class="section-content hidden">
+                    <div class="bg-white rounded-xl shadow-sm p-6 mb-6">
+                        <h2 class="text-xl font-bold text-gray-800 mb-6">Section "Vie universitaire"</h2>
+                        
+                        <div class="space-y-6">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Titre de la section</label>
+                                <input type="text" id="vieTitle"
+                                       class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition">
+                            </div>
+                            
+                            <div class="pt-4 border-t border-gray-200">
+                                <button onclick="saveSection('vie')"
+                                        class="bg-blue-600 text-white px-6 py-3 rounded-lg font-medium hover:bg-blue-700 transition flex items-center">
+                                    <span>Sauvegarder le titre</span>
+                                    <div id="vieSpinner" class="loading-spinner ml-2 hidden"></div>
+                                </button>
+                                <p id="vieMessage" class="text-sm mt-2"></p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Gestion des cartes vie étudiante -->
+                    <div class="bg-white rounded-xl shadow-sm p-6">
+                        <div class="flex justify-between items-center mb-6">
+                            <h3 class="text-lg font-bold text-gray-800">Cartes "Vie étudiante"</h3>
+                            <button onclick="addVieCard()"
+                                    class="bg-green-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-green-700 transition">
+                                <i class="fas fa-plus mr-2"></i>Ajouter une carte
+                            </button>
+                        </div>
+                        
+                        <div id="vieCartesContainer" class="space-y-6">
+                            <!-- Les cartes seront générées dynamiquement ici -->
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Direction Editor -->
+                <div id="directionSection" class="section-content hidden">
+                    <div class="bg-white rounded-xl shadow-sm p-6 mb-6">
+                        <h2 class="text-xl font-bold text-gray-800 mb-6">Section "Direction"</h2>
+                        
+                        <div class="space-y-6">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Titre de la section</label>
+                                <input type="text" id="directionTitle"
+                                       class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition">
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Nom du directeur</label>
+                                <input type="text" id="directorName"
+                                       class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition">
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Titre du directeur</label>
+                                <input type="text" id="directorTitle"
+                                       class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition">
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Nom de l'image du directeur</label>
+                                <div class="flex items-center space-x-4">
+                                    <input type="text" id="directorImage" placeholder="directeur.jpg"
+                                           class="flex-1 px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition">
+                                    <div class="text-sm text-gray-500">
+                                        <i class="fas fa-info-circle mr-1"></i>Image dans /images/
+                                    </div>
+                                </div>
+                                <p class="text-xs text-gray-500 mt-1">Nom du fichier image (ex: directeur.jpg)</p>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Paragraphe 1</label>
+                                <textarea id="directorParagraph1" rows="3"
+                                          class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"></textarea>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Paragraphe 2</label>
+                                <textarea id="directorParagraph2" rows="3"
+                                          class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"></textarea>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Paragraphe 3</label>
+                                <textarea id="directorParagraph3" rows="3"
+                                          class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"></textarea>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Paragraphe 4</label>
+                                <textarea id="directorParagraph4" rows="3"
+                                          class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"></textarea>
+                            </div>
+                            
+                            <div class="pt-4 border-t border-gray-200">
+                                <button onclick="saveSection('direction')"
+                                        class="bg-blue-600 text-white px-6 py-3 rounded-lg font-medium hover:bg-blue-700 transition flex items-center">
+                                    <span>Sauvegarder</span>
+                                    <div id="directionSpinner" class="loading-spinner ml-2 hidden"></div>
+                                </button>
+                                <p id="directionMessage" class="text-sm mt-2"></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Stats Editor -->
+                <div id="statsSection" class="section-content hidden">
+                    <div class="bg-white rounded-xl shadow-sm p-6">
+                        <h2 class="text-xl font-bold text-gray-800 mb-6">Gestion des chiffres clés</h2>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                            <div class="card-hover bg-gray-50 p-6 rounded-xl">
+                                <h3 class="font-bold text-gray-800 mb-4">Années d'excellence</h3>
+                                <input type="number" id="statAnnee" placeholder="65"
+                                       class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition">
+                                <p class="text-xs text-gray-500 mt-2">Nombre d'années d'excellence académique</p>
+                            </div>
+                            
+                            <div class="card-hover bg-gray-50 p-6 rounded-xl">
+                                <h3 class="font-bold text-gray-800 mb-4">Nombre d'étudiants</h3>
+                                <input type="number" id="statEtudiants" placeholder="15000"
+                                       class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition">
+                                <p class="text-xs text-gray-500 mt-2">Nombre total d'étudiants actifs</p>
+                            </div>
+                            
+                            <div class="card-hover bg-gray-50 p-6 rounded-xl">
+                                <h3 class="font-bold text-gray-800 mb-4">Nationalités</h3>
+                                <input type="number" id="statNationalites" placeholder="85"
+                                       class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition">
+                                <p class="text-xs text-gray-500 mt-2">Nombre de nationalités représentées</p>
+                            </div>
+                            
+                            <div class="card-hover bg-gray-50 p-6 rounded-xl">
+                                <h3 class="font-bold text-gray-800 mb-4">Enseignants-chercheurs</h3>
+                                <input type="number" id="statEnseignants" placeholder="1200"
+                                       class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition">
+                                <p class="text-xs text-gray-500 mt-2">Nombre d'enseignants-chercheurs</p>
+                            </div>
+                        </div>
+                        
+                        <div class="pt-4 border-t border-gray-200">
+                            <button onclick="saveStats()"
+                                    class="bg-blue-600 text-white px-6 py-3 rounded-lg font-medium hover:bg-blue-700 transition flex items-center">
+                                <span>Sauvegarder tous les chiffres</span>
+                                <div id="statsSpinner" class="loading-spinner ml-2 hidden"></div>
+                            </button>
+                            <p id="statsMessage" class="text-sm mt-2"></p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Gestion des cartes valeurs -->
+                <div id="valeursSection" class="section-content hidden">
+                    <div class="bg-white rounded-xl shadow-sm p-6">
+                        <div class="flex justify-between items-center mb-6">
+                            <h2 class="text-xl font-bold text-gray-800">Gestion des cartes "Valeurs"</h2>
+                            <button onclick="addValueCard()"
+                                    class="bg-green-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-green-700 transition">
+                                <i class="fas fa-plus mr-2"></i>Ajouter une carte
+                            </button>
+                        </div>
+                        
+                        <div id="valeursCardsContainer" class="space-y-6">
+                            <!-- Les cartes seront générées dynamiquement ici -->
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Gestion des cartes vie étudiante -->
+                <div id="vie-cartesSection" class="section-content hidden">
+                    <div class="bg-white rounded-xl shadow-sm p-6">
+                        <div class="flex justify-between items-center mb-6">
+                            <h2 class="text-xl font-bold text-gray-800">Gestion des cartes "Vie étudiante"</h2>
+                            <button onclick="addVieCard()"
+                                    class="bg-green-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-green-700 transition">
+                                <i class="fas fa-plus mr-2"></i>Ajouter une carte
+                            </button>
+                        </div>
+                        
+                        <div id="vieCardsContainer" class="space-y-6">
+                            <!-- Les cartes seront générées dynamiquement ici -->
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Modèle de carte valeur (template) -->
+    <template id="valueCardTemplate">
+        <div class="card-hover bg-gray-50 p-6 rounded-xl border border-gray-200">
+            <div class="flex justify-between items-start mb-4">
+                <h4 class="font-bold text-gray-800">Valeur <span class="card-index"></span></h4>
+                <button onclick="removeValueCard(this)" class="text-red-600 hover:text-red-800">
+                    <i class="fas fa-trash"></i>
+                </button>
+            </div>
+            
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Icône Font Awesome</label>
+                    <input type="text" class="value-icon w-full px-4 py-2 border border-gray-300 rounded-lg" 
+                           placeholder="fas fa-graduation-cap">
+                    <p class="text-xs text-gray-500 mt-1">Classe Font Awesome (ex: fas fa-graduation-cap)</p>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Titre de la valeur</label>
+                    <input type="text" class="value-title w-full px-4 py-2 border border-gray-300 rounded-lg" 
+                           placeholder="Excellence académique">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Description</label>
+                    <textarea class="value-description w-full px-4 py-2 border border-gray-300 rounded-lg" 
+                              rows="3" placeholder="Description de la valeur..."></textarea>
+                </div>
+            </div>
+        </div>
+    </template>
+    
+    <!-- Modèle de carte vie étudiante (template) -->
+    <template id="vieCardTemplate">
+        <div class="card-hover bg-gray-50 p-6 rounded-xl border border-gray-200">
+            <div class="flex justify-between items-start mb-4">
+                <h4 class="font-bold text-gray-800">Carte Vie étudiante <span class="card-index"></span></h4>
+                <button onclick="removeVieCard(this)" class="text-red-600 hover:text-red-800">
+                    <i class="fas fa-trash"></i>
+                </button>
+            </div>
+            
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Titre de la carte</label>
+                    <input type="text" class="vie-title w-full px-4 py-2 border border-gray-300 rounded-lg" 
+                           placeholder="Sport & Bien-être">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Description</label>
+                    <textarea class="vie-description w-full px-4 py-2 border border-gray-300 rounded-lg" 
+                              rows="3" placeholder="Description de l'activité..."></textarea>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Nom de l'image</label>
+                    <input type="text" class="vie-image w-full px-4 py-2 border border-gray-300 rounded-lg" 
+                           placeholder="sport-etudiant.jpg">
+                    <p class="text-xs text-gray-500 mt-1">Nom du fichier image (ex: sport-etudiant.jpg)</p>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <script>
+        // ==============================================
+        // CONFIGURATION FIREBASE
+        // ==============================================
+              const firebaseConfig = {
+  apiKey: "AIzaSyBZEl66YW2x4csBHfU3BlSDBYxigVQ1U8U",
+  authDomain: "izipret-c669d.firebaseapp.com",
+  projectId: "izipret-c669d",
+  storageBucket: "izipret-c669d.firebasestorage.app",
+  messagingSenderId: "483506445126",
+  appId: "1:483506445126:web:5dcc2efef0fabb8f0b2347",
+  measurementId: "G-0SKSRSFHZ4"
+};
+
+        // Initialisation Firebase sans authentification
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        // ==============================================
+        // ÉTAT GLOBAL DE L'APPLICATION
+        // ==============================================
+        let valeursData = [];
+        let vieCartesData = [];
+
+        // ==============================================
+        // INITIALISATION DE L'APPLICATION
+        // ==============================================
+        document.addEventListener('DOMContentLoaded', function() {
+            // Charger les données au démarrage
+            loadAllData();
+            
+            // Afficher la première section par défaut
+            showSection('hero');
+        });
+
+        // ==============================================
+        // GESTION DE L'INTERFACE
+        // ==============================================
+        // Navigation sidebar
+        document.querySelectorAll('.sidebar-link').forEach(link => {
+            link.addEventListener('click', function(e) {
+                e.preventDefault();
+                const section = this.getAttribute('data-section');
+                showSection(section);
+                
+                // Fermeture du menu mobile
+                if (window.innerWidth < 768) {
+                    document.querySelector('.sidebar').classList.remove('active');
+                    document.getElementById('mobileOverlay').classList.remove('active');
+                }
+            });
+        });
+
+        // Menu mobile toggle
+        document.getElementById('menuToggle').addEventListener('click', function() {
+            const sidebar = document.querySelector('.sidebar');
+            const overlay = document.getElementById('mobileOverlay');
+            sidebar.classList.toggle('active');
+            overlay.classList.toggle('active');
+        });
+
+        document.getElementById('mobileOverlay').addEventListener('click', function() {
+            const sidebar = document.querySelector('.sidebar');
+            sidebar.classList.remove('active');
+            this.classList.remove('active');
+        });
+
+        // ==============================================
+        // GESTION DES SECTIONS
+        // ==============================================
+        function showSection(sectionId) {
+            // Masquer toutes les sections
+            document.querySelectorAll('.section-content').forEach(section => {
+                section.classList.add('hidden');
+            });
+            
+            // Afficher la section demandée
+            const sectionElement = document.getElementById(sectionId + 'Section');
+            if (sectionElement) {
+                sectionElement.classList.remove('hidden');
+            }
+            
+            // Mettre à jour le titre
+            const titles = {
+                'hero': 'Hero - À propos',
+                'qui-sommes-nous': 'Qui sommes-nous',
+                'mission': 'Notre mission',
+                'vision': 'Vision & Valeurs',
+                'avenir': 'Université avenir',
+                'partenariats': 'Partenariats',
+                'vie': 'Vie universitaire',
+                'direction': 'Direction',
+                'stats': 'Chiffres clés',
+                'valeurs': 'Cartes Valeurs',
+                'vie-cartes': 'Cartes Vie étudiante'
+            };
+            
+            document.getElementById('sectionTitle').textContent = titles[sectionId] || 'Dashboard';
+            
+            // Charger les données de la section si nécessaire
+            if (sectionId === 'valeurs') {
+                loadValeursCards();
+            } else if (sectionId === 'vie-cartes') {
+                loadVieCards();
+            }
+        }
+
+        // ==============================================
+        // FONCTIONS CRUD POUR LES SECTIONS
+        // ==============================================
+        async function saveSection(section) {
+            const spinner = document.getElementById(section + 'Spinner');
+            const message = document.getElementById(section + 'Message');
+            
+            spinner.classList.remove('hidden');
+            message.textContent = '';
+            message.classList.remove('text-green-600', 'text-red-600');
+            
+            try {
+                const data = {};
+                
+                switch(section) {
+                    case 'hero':
+                        data.title = document.getElementById('heroTitle').value;
+                        data.subtitle = document.getElementById('heroSubtitle').value;
+                        data.image = document.getElementById('heroImage').value;
+                        break;
+                        
+                    case 'qsn':
+                        data.title = document.getElementById('qsnTitle').value;
+                        data.paragraph1 = document.getElementById('qsnParagraph1').value;
+                        data.paragraph2 = document.getElementById('qsnParagraph2').value;
+                        data.paragraph3 = document.getElementById('qsnParagraph3').value;
+                        break;
+                        
+                    case 'mission':
+                        data.title = document.getElementById('missionTitle').value;
+                        data.paragraph1 = document.getElementById('missionParagraph1').value;
+                        data.paragraph2 = document.getElementById('missionParagraph2').value;
+                        data.paragraph3 = document.getElementById('missionParagraph3').value;
+                        break;
+                        
+                    case 'avenir':
+                        data.title = document.getElementById('avenirTitle').value;
+                        data.paragraph1 = document.getElementById('avenirParagraph1').value;
+                        data.paragraph2 = document.getElementById('avenirParagraph2').value;
+                        data.paragraph3 = document.getElementById('avenirParagraph3').value;
+                        data.paragraph4 = document.getElementById('avenirParagraph4').value;
+                        data.image = document.getElementById('avenirImage').value;
+                        break;
+                        
+                    case 'partenariats':
+                        data.title = document.getElementById('partenariatsTitle').value;
+                        data.description = document.getElementById('partenariatsDescription').value;
+                        data.paragraph1 = document.getElementById('partenariatsParagraph1').value;
+                        data.paragraph2 = document.getElementById('partenariatsParagraph2').value;
+                        break;
+                        
+                    case 'vie':
+                        data.title = document.getElementById('vieTitle').value;
+                        break;
+                        
+                    case 'direction':
+                        data.title = document.getElementById('directionTitle').value;
+                        data.name = document.getElementById('directorName').value;
+                        data.titlePosition = document.getElementById('directorTitle').value;
+                        data.image = document.getElementById('directorImage').value;
+                        data.paragraph1 = document.getElementById('directorParagraph1').value;
+                        data.paragraph2 = document.getElementById('directorParagraph2').value;
+                        data.paragraph3 = document.getElementById('directorParagraph3').value;
+                        data.paragraph4 = document.getElementById('directorParagraph4').value;
+                        break;
+                }
+                
+                // Sauvegarde dans Firestore
+                await db.collection('content').doc(section).set(data, { merge: true });
+                
+                message.textContent = '✅ Données sauvegardées avec succès';
+                message.classList.add('text-green-600');
+                
+            } catch (error) {
+                console.error('Erreur lors de la sauvegarde:', error);
+                message.textContent = '❌ Erreur lors de la sauvegarde: ' + error.message;
+                message.classList.add('text-red-600');
+            } finally {
+                spinner.classList.add('hidden');
+                
+                // Effacer le message après 3 secondes
+                setTimeout(() => {
+                    message.textContent = '';
+                }, 3000);
+            }
+        }
+
+        async function saveStats() {
+            const spinner = document.getElementById('statsSpinner');
+            const message = document.getElementById('statsMessage');
+            
+            spinner.classList.remove('hidden');
+            message.textContent = '';
+            message.classList.remove('text-green-600', 'text-red-600');
+            
+            try {
+                const data = {
+                    annee: parseInt(document.getElementById('statAnnee').value) || 0,
+                    etudiants: parseInt(document.getElementById('statEtudiants').value) || 0,
+                    nationalites: parseInt(document.getElementById('statNationalites').value) || 0,
+                    enseignants: parseInt(document.getElementById('statEnseignants').value) || 0
+                };
+                
+                await db.collection('content').doc('stats').set(data);
+                
+                message.textContent = '✅ Chiffres sauvegardés avec succès';
+                message.classList.add('text-green-600');
+                
+            } catch (error) {
+                console.error('Erreur lors de la sauvegarde:', error);
+                message.textContent = '❌ Erreur lors de la sauvegarde: ' + error.message;
+                message.classList.add('text-red-600');
+            } finally {
+                spinner.classList.add('hidden');
+                
+                setTimeout(() => {
+                    message.textContent = '';
+                }, 3000);
+            }
+        }
+
+        // ==============================================
+        // GESTION DES CARTES VALEURS
+        // ==============================================
+        function addValueCard() {
+            const container = document.getElementById('valeursContainer') || 
+                             document.getElementById('valeursCardsContainer');
+            
+            if (!container) return;
+            
+            const template = document.getElementById('valueCardTemplate');
+            const clone = template.content.cloneNode(true);
+            
+            const index = container.children.length + 1;
+            clone.querySelector('.card-index').textContent = index;
+            
+            // Pré-remplir avec des données par défaut si disponibles
+            const defaultData = valeursData[index - 1];
+            if (defaultData) {
+                clone.querySelector('.value-icon').value = defaultData.icon || '';
+                clone.querySelector('.value-title').value = defaultData.title || '';
+                clone.querySelector('.value-description').value = defaultData.description || '';
+            }
+            
+            container.appendChild(clone);
+        }
+
+        function removeValueCard(button) {
+            const card = button.closest('.bg-gray-50');
+            card.remove();
+            updateCardIndexes('valeurs');
+        }
+
+        function updateCardIndexes(section) {
+            const container = section === 'valeurs' ? 
+                (document.getElementById('valeursContainer') || document.getElementById('valeursCardsContainer')) :
+                document.getElementById('vieCartesContainer') || document.getElementById('vieCardsContainer');
+            
+            if (!container) return;
+            
+            Array.from(container.children).forEach((card, index) => {
+                const indexElement = card.querySelector('.card-index');
+                if (indexElement) {
+                    indexElement.textContent = index + 1;
+                }
+            });
+        }
+
+        async function saveVisionSection() {
+            const spinner = document.getElementById('visionSpinner');
+            const message = document.getElementById('visionMessage');
+            const container = document.getElementById('valeursContainer');
+            
+            spinner.classList.remove('hidden');
+            message.textContent = '';
+            message.classList.remove('text-green-600', 'text-red-600');
+            
+            try {
+                // Sauvegarder le titre
+                const title = document.getElementById('visionTitle').value;
+                await db.collection('content').doc('vision').set({ title }, { merge: true });
+                
+                // Sauvegarder les cartes valeurs
+                const valeurs = [];
+                const cards = container.querySelectorAll('.bg-gray-50');
+                
+                cards.forEach(card => {
+                    valeurs.push({
+                        icon: card.querySelector('.value-icon').value,
+                        title: card.querySelector('.value-title').value,
+                        description: card.querySelector('.value-description').value
+                    });
+                });
+                
+                await db.collection('content').doc('valeurs').set({ items: valeurs });
+                
+                message.textContent = '✅ Section Vision & Valeurs sauvegardée';
+                message.classList.add('text-green-600');
+                
+            } catch (error) {
+                console.error('Erreur lors de la sauvegarde:', error);
+                message.textContent = '❌ Erreur lors de la sauvegarde: ' + error.message;
+                message.classList.add('text-red-600');
+            } finally {
+                spinner.classList.add('hidden');
+                
+                setTimeout(() => {
+                    message.textContent = '';
+                }, 3000);
+            }
+        }
+
+        // ==============================================
+        // GESTION DES CARTES VIE ÉTUDIANTE
+        // ==============================================
+        function addVieCard() {
+            const container = document.getElementById('vieCartesContainer') || 
+                             document.getElementById('vieCardsContainer');
+            
+            if (!container) return;
+            
+            const template = document.getElementById('vieCardTemplate');
+            const clone = template.content.cloneNode(true);
+            
+            const index = container.children.length + 1;
+            clone.querySelector('.card-index').textContent = index;
+            
+            // Pré-remplir avec des données par défaut si disponibles
+            const defaultData = vieCartesData[index - 1];
+            if (defaultData) {
+                clone.querySelector('.vie-title').value = defaultData.title || '';
+                clone.querySelector('.vie-description').value = defaultData.description || '';
+                clone.querySelector('.vie-image').value = defaultData.image || '';
+            }
+            
+            container.appendChild(clone);
+        }
+
+        function removeVieCard(button) {
+            const card = button.closest('.bg-gray-50');
+            card.remove();
+            updateCardIndexes('vie');
+        }
+
+        async function saveVieCartes() {
+            const message = document.getElementById('vieMessage');
+            const container = document.getElementById('vieCartesContainer');
+            
+            message.textContent = '';
+            message.classList.remove('text-green-600', 'text-red-600');
+            
+            try {
+                const cartes = [];
+                const cards = container.querySelectorAll('.bg-gray-50');
+                
+                cards.forEach(card => {
+                    cartes.push({
+                        title: card.querySelector('.vie-title').value,
+                        description: card.querySelector('.vie-description').value,
+                        image: card.querySelector('.vie-image').value
+                    });
+                });
+                
+                await db.collection('content').doc('vie-cartes').set({ items: cartes });
+                
+                message.textContent = '✅ Cartes Vie étudiante sauvegardées';
+                message.classList.add('text-green-600');
+                
+            } catch (error) {
+                console.error('Erreur lors de la sauvegarde:', error);
+                message.textContent = '❌ Erreur lors de la sauvegarde: ' + error.message;
+                message.classList.add('text-red-600');
+            } finally {
+                setTimeout(() => {
+                    message.textContent = '';
+                }, 3000);
+            }
+        }
+
+        // ==============================================
+        // CHARGEMENT DES DONNÉES
+        // ==============================================
+        async function loadAllData() {
+            try {
+                // Charger toutes les sections
+                const sections = ['hero', 'qsn', 'mission', 'vision', 'avenir', 'partenariats', 'vie', 'direction', 'stats'];
+                
+                for (const section of sections) {
+                    await loadSectionData(section);
+                }
+                
+                // Charger les cartes valeurs
+                await loadValeursData();
+                
+                // Charger les cartes vie étudiante
+                await loadVieCartesData();
+                
+            } catch (error) {
+                console.error('Erreur lors du chargement des données:', error);
+            }
+        }
+
+        async function loadSectionData(section) {
+            try {
+                const doc = await db.collection('content').doc(section).get();
+                
+                if (doc.exists) {
+                    const data = doc.data();
+                    
+                    switch(section) {
+                        case 'hero':
+                            document.getElementById('heroTitle').value = data.title || '';
+                            document.getElementById('heroSubtitle').value = data.subtitle || '';
+                            document.getElementById('heroImage').value = data.image || '';
+                            break;
+                            
+                        case 'qsn':
+                            document.getElementById('qsnTitle').value = data.title || '';
+                            document.getElementById('qsnParagraph1').value = data.paragraph1 || '';
+                            document.getElementById('qsnParagraph2').value = data.paragraph2 || '';
+                            document.getElementById('qsnParagraph3').value = data.paragraph3 || '';
+                            break;
+                            
+                        case 'mission':
+                            document.getElementById('missionTitle').value = data.title || '';
+                            document.getElementById('missionParagraph1').value = data.paragraph1 || '';
+                            document.getElementById('missionParagraph2').value = data.paragraph2 || '';
+                            document.getElementById('missionParagraph3').value = data.paragraph3 || '';
+                            break;
+                            
+                        case 'vision':
+                            document.getElementById('visionTitle').value = data.title || '';
+                            break;
+                            
+                        case 'avenir':
+                            document.getElementById('avenirTitle').value = data.title || '';
+                            document.getElementById('avenirParagraph1').value = data.paragraph1 || '';
+                            document.getElementById('avenirParagraph2').value = data.paragraph2 || '';
+                            document.getElementById('avenirParagraph3').value = data.paragraph3 || '';
+                            document.getElementById('avenirParagraph4').value = data.paragraph4 || '';
+                            document.getElementById('avenirImage').value = data.image || '';
+                            break;
+                            
+                        case 'partenariats':
+                            document.getElementById('partenariatsTitle').value = data.title || '';
+                            document.getElementById('partenariatsDescription').value = data.description || '';
+                            document.getElementById('partenariatsParagraph1').value = data.paragraph1 || '';
+                            document.getElementById('partenariatsParagraph2').value = data.paragraph2 || '';
+                            break;
+                            
+                        case 'vie':
+                            document.getElementById('vieTitle').value = data.title || '';
+                            break;
+                            
+                        case 'direction':
+                            document.getElementById('directionTitle').value = data.title || '';
+                            document.getElementById('directorName').value = data.name || '';
+                            document.getElementById('directorTitle').value = data.titlePosition || '';
+                            document.getElementById('directorImage').value = data.image || '';
+                            document.getElementById('directorParagraph1').value = data.paragraph1 || '';
+                            document.getElementById('directorParagraph2').value = data.paragraph2 || '';
+                            document.getElementById('directorParagraph3').value = data.paragraph3 || '';
+                            document.getElementById('directorParagraph4').value = data.paragraph4 || '';
+                            break;
+                            
+                        case 'stats':
+                            document.getElementById('statAnnee').value = data.annee || '';
+                            document.getElementById('statEtudiants').value = data.etudiants || '';
+                            document.getElementById('statNationalites').value = data.nationalites || '';
+                            document.getElementById('statEnseignants').value = data.enseignants || '';
+                            break;
+                    }
+                }
+            } catch (error) {
+                console.error(`Erreur lors du chargement de la section ${section}:`, error);
+            }
+        }
+
+        async function loadValeursData() {
+            try {
+                const doc = await db.collection('content').doc('valeurs').get();
+                
+                if (doc.exists) {
+                    const data = doc.data();
+                    valeursData = data.items || [];
+                    
+                    // Si on est sur la section valeurs, générer les cartes
+                    if (document.getElementById('valeursContainer') || document.getElementById('valeursCardsContainer')) {
+                        loadValeursCards();
+                    }
+                }
+            } catch (error) {
+                console.error('Erreur lors du chargement des valeurs:', error);
+            }
+        }
+
+        function loadValeursCards() {
+            const container = document.getElementById('valeursContainer') || 
+                             document.getElementById('valeursCardsContainer');
+            
+            if (!container) return;
+            
+            // Vider le conteneur
+            container.innerHTML = '';
+            
+            // Si pas de données, créer une carte vide
+            if (valeursData.length === 0) {
+                addValueCard();
+                return;
+            }
+            
+            // Créer une carte pour chaque valeur
+            valeursData.forEach((value, index) => {
+                const template = document.getElementById('valueCardTemplate');
+                const clone = template.content.cloneNode(true);
+                
+                clone.querySelector('.card-index').textContent = index + 1;
+                clone.querySelector('.value-icon').value = value.icon || '';
+                clone.querySelector('.value-title').value = value.title || '';
+                clone.querySelector('.value-description').value = value.description || '';
+                
+                container.appendChild(clone);
+            });
+        }
+
+        async function loadVieCartesData() {
+            try {
+                const doc = await db.collection('content').doc('vie-cartes').get();
+                
+                if (doc.exists) {
+                    const data = doc.data();
+                    vieCartesData = data.items || [];
+                    
+                    // Si on est sur la section vie, générer les cartes
+                    if (document.getElementById('vieCartesContainer') || document.getElementById('vieCardsContainer')) {
+                        loadVieCards();
+                    }
+                }
+            } catch (error) {
+                console.error('Erreur lors du chargement des cartes vie:', error);
+            }
+        }
+
+        function loadVieCards() {
+            const container = document.getElementById('vieCartesContainer') || 
+                             document.getElementById('vieCardsContainer');
+            
+            if (!container) return;
+            
+            // Vider le conteneur
+            container.innerHTML = '';
+            
+            // Si pas de données, créer une carte vide
+            if (vieCartesData.length === 0) {
+                addVieCard();
+                return;
+            }
+            
+            // Créer une carte pour chaque item
+            vieCartesData.forEach((item, index) => {
+                const template = document.getElementById('vieCardTemplate');
+                const clone = template.content.cloneNode(true);
+                
+                clone.querySelector('.card-index').textContent = index + 1;
+                clone.querySelector('.vie-title').value = item.title || '';
+                clone.querySelector('.vie-description').value = item.description || '';
+                clone.querySelector('.vie-image').value = item.image || '';
+                
+                container.appendChild(clone);
+            });
+        }
+
+        // ==============================================
+        // ÉCOUTE DES MODIFICATIONS EN TEMPS RÉEL
+        // ==============================================
+        // Écouter les changements sur les cartes vie étudiante
+        document.addEventListener('input', function(e) {
+            if (e.target.classList.contains('vie-title') || 
+                e.target.classList.contains('vie-description') || 
+                e.target.classList.contains('vie-image')) {
+                
+                // Sauvegarder automatiquement après 2 secondes d'inactivité
+                clearTimeout(window.vieSaveTimeout);
+                window.vieSaveTimeout = setTimeout(() => {
+                    saveVieCartes();
+                }, 2000);
+            }
+        });
+
+        // Écouter les changements en temps réel de Firestore
+        db.collection('content').onSnapshot((snapshot) => {
+            snapshot.docChanges().forEach((change) => {
+                if (change.type === 'modified') {
+                    const docId = change.doc.id;
+                    const data = change.doc.data();
+                    
+                    console.log(`Document ${docId} modifié:`, data);
+                }
+            });
+        });
+    </script>
+</body>
+</html> 
